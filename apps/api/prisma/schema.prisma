@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgType {
+  TOUR_OPERATOR
+  VEHICLE_COMPANY
+}
+
+enum BookingStatus {
+  REQUESTED
+  APPROVED
+  NEEDS_ALLOCATION
+  ALLOCATED
+  ACCEPTED
+  EN_ROUTE
+  PICKED_UP
+  COMPLETED
+  CANCELED
+}
+
+enum CompanyResponse {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum VehicleType {
+  SEDAN
+  SUV
+  VAN
+  MINIBUS
+  BUS
+}
+
+enum ActorType {
+  SYSTEM
+  USER
+  ADMIN
+}
+
+model Organization {
+  id        String  @id @default(cuid())
+  type      OrgType
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  operatorBookings Booking[] @relation("operatorOrg")
+  companyAssignments BookingAssignment[] @relation("companyOrgAssignments")
+  vehicles Vehicle[]
+}
+
+model Location {
+  id        String  @id @default(cuid())
+  label     String
+  placeId   String?
+  lat       Float?
+  lng       Float?
+  createdAt DateTime @default(now())
+}
+
+model Booking {
+  id                  String       @id @default(cuid())
+  status              BookingStatus
+  pickupAt            DateTime
+  passengers          Int
+  vehicleTypeRequested VehicleType
+  luggageNotes        String?
+  flightNumber        String?
+  notes               String?
+
+  operatorOrgId       String
+  operatorOrg         Organization @relation("operatorOrg", fields: [operatorOrgId], references: [id])
+
+  pickupLocationId    String
+  pickupLocation      Location     @relation("pickupLocation", fields: [pickupLocationId], references: [id])
+  dropoffLocationId   String
+  dropoffLocation     Location     @relation("dropoffLocation", fields: [dropoffLocationId], references: [id])
+
+  assignments         BookingAssignment[]
+  statusEvents        BookingStatusEvent[]
+
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([operatorOrgId, createdAt])
+}
+
+model BookingAssignment {
+  id              String          @id @default(cuid())
+  bookingId       String
+  booking         Booking         @relation(fields: [bookingId], references: [id])
+  companyOrgId    String
+  companyOrg      Organization    @relation("companyOrgAssignments", fields: [companyOrgId], references: [id])
+  vehicleId       String?
+  companyResponse CompanyResponse @default(PENDING)
+  declineReason   String?
+  createdAt       DateTime        @default(now())
+  respondedAt     DateTime?
+
+  @@index([companyOrgId])
+  @@index([bookingId])
+}
+
+model BookingStatusEvent {
+  id         String        @id @default(cuid())
+  bookingId  String
+  booking    Booking       @relation(fields: [bookingId], references: [id])
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorType  ActorType
+  reason     String?
+  createdAt  DateTime      @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model Vehicle {
+  id             String      @id @default(cuid())
+  companyOrgId   String
+  companyOrg     Organization @relation(fields: [companyOrgId], references: [id])
+  type           VehicleType
+  seats          Int
+  luggageCapacity Int?
+  plateNo        String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([companyOrgId])
+}

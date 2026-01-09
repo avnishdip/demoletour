@@ -1,0 +1,17 @@
+{
+  "name": "letourmoris",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @ltm/api",
+    "dev:web": "npm run dev --workspace @ltm/web",
+    "dev:mobile": "npm run start --workspace @ltm/mobile",
+    "format": "npm run format --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}
+
