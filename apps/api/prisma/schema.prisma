@@ -63,6 +63,9 @@ model Location {
   lat       Float?
   lng       Float?
   createdAt DateTime @default(now())
+
+  pickupBookings  Booking[] @relation("pickupLocation")
+  dropoffBookings Booking[] @relation("dropoffLocation")
 }
 
 model Booking {

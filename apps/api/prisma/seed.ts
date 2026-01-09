@@ -9,6 +9,13 @@ async function main() {
     create: { id: "org_operator_demo", type: "TOUR_OPERATOR", name: "Demo Tour Operator" },
   });
 
+  // Test operator account
+  const testOperator = await prisma.organization.upsert({
+    where: { id: "org_test_operator" },
+    update: {},
+    create: { id: "org_test_operator", type: "TOUR_OPERATOR", name: "Test Operator Account" },
+  });
+
   const company = await prisma.organization.upsert({
     where: { id: "org_company_demo" },
     update: {},
@@ -37,7 +44,7 @@ async function main() {
     },
   });
 
-  console.log({ operator, company });
+  console.log({ operator, testOperator, company });
 }
 
 main()

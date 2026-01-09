@@ -14,10 +14,11 @@ export class PrismaService
     await this.$disconnect();
   }
 
-  async enableShutdownHooks(app: INestApplication) {
-    this.$on("beforeExit", async () => {
-      await app.close();
-    });
-  }
+  // Deprecated: enableShutdownHooks is no longer needed in newer Prisma versions
+  // async enableShutdownHooks(app: INestApplication) {
+  //   this.$on("beforeExit", async () => {
+  //     await app.close();
+  //   });
+  // }
 }
 

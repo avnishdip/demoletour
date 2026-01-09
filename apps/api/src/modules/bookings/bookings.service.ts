@@ -22,6 +22,15 @@ export class BookingsService {
     if (!user) throw new ForbiddenException("Missing user context");
     if (user.orgType !== "TOUR_OPERATOR" || !user.orgId) throw new ForbiddenException("Operator org required");
 
+    // Create locations first
+    const pickupLocation = await this.prisma.location.create({
+      data: { label: dto.pickupLabel, placeId: dto.pickupPlaceId },
+    });
+
+    const dropoffLocation = await this.prisma.location.create({
+      data: { label: dto.dropoffLabel, placeId: dto.dropoffPlaceId },
+    });
+
     const booking = await this.prisma.booking.create({
       data: {
         operatorOrgId: user.orgId,
@@ -32,12 +41,8 @@ export class BookingsService {
         luggageNotes: dto.luggageNotes,
         flightNumber: dto.flightNumber,
         notes: dto.notes,
-        pickupLocation: {
-          create: { label: dto.pickupLabel, placeId: dto.pickupPlaceId },
-        },
-        dropoffLocation: {
-          create: { label: dto.dropoffLabel, placeId: dto.dropoffPlaceId },
-        },
+        pickupLocationId: pickupLocation.id,
+        dropoffLocationId: dropoffLocation.id,
       },
       include: { pickupLocation: true, dropoffLocation: true, assignments: true },
     });
