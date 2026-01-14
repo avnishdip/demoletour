@@ -9,6 +9,12 @@ export type UserRole =
 
 export type VehicleType = "SEDAN" | "SUV" | "VAN" | "MINIBUS" | "BUS";
 
+export type TransportType = "SIC" | "PRIVATE" | "MINIBUS" | "VAN" | "BUS";
+
+export type TripType = "ARRIVAL" | "DEPARTURE" | "TRANSFER";
+
+export type ImportStatus = "PENDING" | "MAPPED" | "CONFIRMED" | "FAILED";
+
 export type BookingStatus =
   | "REQUESTED"
   | "APPROVED"

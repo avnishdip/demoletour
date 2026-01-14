@@ -44,6 +44,27 @@ enum ActorType {
   ADMIN
 }
 
+enum TransportType {
+  SIC        // Sit in Coach - shared transport
+  PRIVATE    // Private car
+  MINIBUS    // Minibus
+  VAN        // Van
+  BUS        // Full bus
+}
+
+enum TripType {
+  ARRIVAL    // Airport to hotel
+  DEPARTURE  // Hotel to airport
+  TRANSFER   // Inter-hotel transfer
+}
+
+enum ImportStatus {
+  PENDING    // Uploaded, awaiting column mapping
+  MAPPED     // Columns mapped, awaiting confirmation
+  CONFIRMED  // Entries created from import
+  FAILED     // Import failed
+}
+
 model Organization {
   id        String  @id @default(cuid())
   type      OrgType
@@ -54,6 +75,7 @@ model Organization {
   operatorBookings Booking[] @relation("operatorOrg")
   companyAssignments BookingAssignment[] @relation("companyOrgAssignments")
   vehicles Vehicle[]
+  flightLogImports FlightLogImport[]
 }
 
 model Location {
@@ -69,7 +91,7 @@ model Location {
 }
 
 model Booking {
-  id                  String       @id @default(cuid())
+  id                  String         @id @default(cuid())
   status              BookingStatus
   pickupAt            DateTime
   passengers          Int
@@ -77,6 +99,15 @@ model Booking {
   luggageNotes        String?
   flightNumber        String?
   notes               String?
+
+  // Transport assignment
+  transportType       TransportType?
+  tripType            TripType?
+  groupId             String?        // For SIC grouping
+
+  // Passenger details
+  passengerName       String?
+  passengerContact    String?
 
   operatorOrgId       String
   operatorOrg         Organization @relation("operatorOrg", fields: [operatorOrgId], references: [id])
@@ -86,6 +117,10 @@ model Booking {
   dropoffLocationId   String
   dropoffLocation     Location     @relation("dropoffLocation", fields: [dropoffLocationId], references: [id])
 
+  // Link to import entry (if created from import)
+  flightLogEntryId    String?      @unique
+  flightLogEntry      FlightLogEntry? @relation(fields: [flightLogEntryId], references: [id])
+
   assignments         BookingAssignment[]
   statusEvents        BookingStatusEvent[]
 
@@ -93,6 +128,8 @@ model Booking {
   updatedAt           DateTime     @updatedAt
 
   @@index([operatorOrgId, createdAt])
+  @@index([groupId])
+  @@index([pickupAt])
 }
 
 model BookingAssignment {
@@ -136,4 +173,75 @@ model Vehicle {
   updatedAt      DateTime    @updatedAt
 
   @@index([companyOrgId])
+}
+
+// Flight Log Import Models
+
+model FlightLogImport {
+  id             String       @id @default(cuid())
+  filename       String
+  originalName   String
+  status         ImportStatus @default(PENDING)
+
+  // Column mapping configuration (stored as JSON)
+  columnMapping  Json?
+
+  // Stats
+  totalRows      Int          @default(0)
+  processedRows  Int          @default(0)
+  errorRows      Int          @default(0)
+
+  // Source tour operator
+  tourOperatorOrgId String
+  tourOperatorOrg   Organization @relation(fields: [tourOperatorOrgId], references: [id])
+
+  // Uploader info
+  uploadedBy     String?
+
+  entries        FlightLogEntry[]
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([tourOperatorOrgId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model FlightLogEntry {
+  id              String    @id @default(cuid())
+
+  // Import reference
+  importId        String
+  import          FlightLogImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  rowNumber       Int       // Original row number from file
+
+  // Flight info
+  flightNumber    String?
+  scheduledTime   DateTime?
+  tripType        TripType?
+
+  // Passenger info
+  passengerName   String?
+  passengerCount  Int       @default(1)
+  passengerContact String?
+
+  // Destination
+  destination     String?   // Hotel name or location label
+
+  // Raw data (preserved for reference)
+  rawData         Json?
+
+  // Processing status
+  isProcessed     Boolean   @default(false)
+  errorMessage    String?
+
+  // Link to created booking
+  booking         Booking?
+
+  createdAt       DateTime  @default(now())
+
+  @@index([importId])
+  @@index([scheduledTime])
+  @@index([isProcessed])
 }

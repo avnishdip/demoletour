@@ -10,3 +10,7 @@ coverage
 .DS_Store
 *.log
 .claude
+
+superpowers/
+tmpclaude-*
+*.tsbuildinfo
